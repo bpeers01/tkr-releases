@@ -9,6 +9,20 @@ It works on four fronts at once: compresses bloated tool output before Claude re
 
 Built for Claude Code on **Pro, Max, or Team**. API users get the same wins paid in dollars instead of cap headroom (`tkr gain --economics`). Binaries ship every release for macOS, Linux, and Windows; automated release-validation smoke testing currently covers Linux and Windows only (see Requirements). Single static binary, zero runtime dependencies.
 
+> **What's new in v5.38.0** — **Security:** the command-rewrite hook now honors
+> Claude Code managed policy from more sources (the server-delivered copy, the
+> Windows registry, macOS managed preferences and Windows settings under WSL),
+> so deny and ask rules found there now apply (known gaps are in the notes).
+> `tkr uninstall` removes tkr's local install (`--dry-run` previews it).
+> `tkr top --json` adds each session's agent, worker label and context, plus
+> Claude, Codex and OpenCode Go quota windows. `tkr doctor` reports hook
+> executables missing from PATH. `tkr code` has a quieter terminal display, the
+> context estimate no longer doubles on advisor turns, and the `statusLine`
+> entry is written in the form Claude Code accepts. If you launch TKR Code from
+> Workbench, update to Workbench v0.15.0 at the same time; mismatched pairs
+> refuse the launch.
+> [Full notes →](https://github.com/bpeers01/tkr-releases/releases/tag/v5.38.0)
+>
 > **What's new in v5.37.0** — TKR Code gains multiline prompts, inline status,
 > OpenRouter streaming, model selection, and a plan/edit/diff/verify workflow.
 > Start with `tkr code --write --mode plan --interactive`, then choose
@@ -580,7 +594,7 @@ Each release includes `checksums.sha256` signed with [cosign](https://github.com
 ```bash
 cosign verify-blob \
   --bundle checksums.sha256.bundle \
-  --certificate-identity-regexp 'https://github.com/bpeers01/tkr/\.github/workflows/release\.yml@refs/tags/v.*' \
+  --certificate-identity-regexp '^https://github.com/(bpeers01|bp-hq)/tkr/\.github/workflows/release\.yml@refs/tags/v.*' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
   checksums.sha256
 
@@ -940,7 +954,9 @@ tkr signals --current     # compact one-line state for model-pull
                           # when the prompt-cache TTL has been detected
 tkr status                # alias for `tkr signals --current`
 tkr top                   # live monitor of all Claude Code sessions (--wide for cost columns)
+tkr top --json            # the same as JSON, with per-session context and provider quota windows
 tkr doctor                # install/health matrix (PASS/WARN/FAIL); exit 0/2 (CI-friendly)
+tkr uninstall --dry-run   # preview removing tkr; drop --dry-run to remove it (asks first)
 ```
 
 ## What tkr Itself Costs
