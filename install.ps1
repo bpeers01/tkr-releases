@@ -459,8 +459,8 @@ try {
                     } else {
                         ""
                     }
-                    if ($CurrentSL -eq "" -or $CurrentSL -match $LegacyStatusLineRe) {
-                        $Settings | Add-Member -NotePropertyName "statusLine" -NotePropertyValue $PluginStatusLineCmd -Force
+                    if ($CurrentSL -eq "" -or $CurrentSL -match $LegacyStatusLineRe -or ($CurrentSLRaw -is [string] -and $CurrentSL -eq $PluginStatusLineCmd)) {
+                        $Settings | Add-Member -NotePropertyName "statusLine" -NotePropertyValue ([pscustomobject]@{ type = "command"; command = $PluginStatusLineCmd }) -Force
                         Write-Host "  Set tkr statusLine in settings.json"
                         $SettingsChanged = $true
                     }
