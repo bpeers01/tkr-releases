@@ -34,7 +34,7 @@
 set -e
 
 REPO="bpeers01/tkr-releases"
-SOURCE_REPO="bpeers01/tkr"  # cosign signing identity (private source repo workflow)
+SOURCE_REPO="(bpeers01|bp-hq)/tkr"  # cosign identity regex: the repo moved to bp-hq; older releases were signed as bpeers01
 
 # --- Parse arguments ---
 
@@ -183,10 +183,10 @@ elif command -v cosign >/dev/null 2>&1; then
     # flags, cosign would accept any sigstore-signed blob.
     if cosign verify-blob \
       --bundle "${WORK_DIR}/checksums.sha256.bundle" \
-      --certificate-identity-regexp "https://github.com/${SOURCE_REPO}/\.github/workflows/release\.yml@refs/tags/v.*" \
+      --certificate-identity-regexp "^https://github.com/${SOURCE_REPO}/\.github/workflows/release\.yml@refs/tags/v.*" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       "${WORK_DIR}/checksums.sha256" >/dev/null 2>&1; then
-      echo "Cosign signature verified (issuer: github actions OIDC, identity: ${SOURCE_REPO} release workflow)."
+      echo "Cosign signature verified (issuer: github actions OIDC, identity: tkr release workflow)."
     else
       echo "Error: cosign signature verification failed for checksums.sha256" >&2
       echo "  This may indicate the release was tampered with." >&2
@@ -427,12 +427,12 @@ cleanup_legacy_hooks() {
   needs_statusline_update='
     .statusLine as $s |
     ($s == null) or ($s == "") or
-    ($s | type == "string" and test($re)) or
+    ($s | type == "string" and (test($re) or . == $cmd)) or
     ($s | type == "object" and ((.command // "") | test($re)))
   '
 
   jq -e "$has_tkr_rewrite" "$settings_file" >/dev/null 2>&1 && needs_rewrite=true
-  jq -e --arg re "$legacy_statusline_re" "$needs_statusline_update" "$settings_file" >/dev/null 2>&1 && needs_statusline=true
+  jq -e --arg re "$legacy_statusline_re" --arg cmd "$statusline_cmd" "$needs_statusline_update" "$settings_file" >/dev/null 2>&1 && needs_statusline=true
 
   if [ "$needs_rewrite" = "true" ] || [ "$needs_statusline" = "true" ]; then
     if jq --arg cmd "$statusline_cmd" --arg re "$legacy_statusline_re" '
@@ -444,9 +444,9 @@ cleanup_legacy_hooks() {
       else . end)
       |
       (if (.statusLine | (. == null or . == "" or
-           (type == "string" and test($re)) or
+           (type == "string" and (test($re) or . == $cmd)) or
            (type == "object" and ((.command // "") | test($re))))) then
-        .statusLine = $cmd
+        .statusLine = {type: "command", command: $cmd}
       else . end)
     ' "$settings_file" > "${settings_file}.tmp" && mv "${settings_file}.tmp" "$settings_file"; then
       if [ "$needs_rewrite" = "true" ]; then
